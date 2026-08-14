@@ -1,5 +1,7 @@
-import { OpenAPIRegistry, OpenApiGeneratorV3 } from '@asteasolutions/zod-to-openapi';
+import { OpenAPIRegistry, OpenApiGeneratorV3, extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
+
+extendZodWithOpenApi(z);
 
 export const registry = new OpenAPIRegistry();
 
@@ -9,7 +11,6 @@ registry.registerComponent('securitySchemes', 'bearerAuth', {
   bearerFormat: 'JWT',
 });
 
-// --- AUTH ROUTES ---
 registry.registerPath({
   method: 'post',
   path: '/auth/register',
@@ -50,7 +51,6 @@ registry.registerPath({
   responses: { 200: { description: 'OK' } },
 });
 
-// --- ANNOUNCEMENTS ROUTES ---
 registry.registerPath({
   method: 'get',
   path: '/announcements',
@@ -72,7 +72,21 @@ registry.registerPath({
   path: '/announcements',
   summary: 'Створення оголошення',
   security: [{ bearerAuth: [] }],
-  request: { body: { content: { 'application/json': { schema: z.object({ title: z.string(), description: z.string(), price: z.number(), category: z.string() }) } } } },
+  request: {
+    body: {
+      content: {
+        'multipart/form-data': {
+          schema: z.object({
+            title: z.string(),
+            description: z.string(),
+            price: z.string(),
+            category: z.string(),
+            image: z.string().openapi({ format: 'binary' }).optional()
+          })
+        }
+      }
+    }
+  },
   responses: { 201: { description: 'Created' }, 400: { description: 'Bad Request' } },
 });
 
@@ -81,7 +95,22 @@ registry.registerPath({
   path: '/announcements/{id}',
   summary: 'Оновлення оголошення',
   security: [{ bearerAuth: [] }],
-  request: { params: z.object({ id: z.string() }), body: { content: { 'application/json': { schema: z.object({ title: z.string().optional(), description: z.string().optional(), price: z.number().optional(), category: z.string().optional() }) } } } },
+  request: {
+    params: z.object({ id: z.string() }),
+    body: {
+      content: {
+        'multipart/form-data': {
+          schema: z.object({
+            title: z.string().optional(),
+            description: z.string().optional(),
+            price: z.string().optional(),
+            category: z.string().optional(),
+            image: z.string().openapi({ format: 'binary' }).optional()
+          })
+        }
+      }
+    }
+  },
   responses: { 200: { description: 'OK' }, 403: { description: 'Forbidden' }, 404: { description: 'Not found' } },
 });
 
